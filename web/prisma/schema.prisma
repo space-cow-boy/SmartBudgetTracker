@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TransactionKind {
+  INCOME
+  EXPENSE
+}
+
+enum BudgetBucket {
+  GROWTH
+  STABILITY
+  ESSENTIALS
+  REWARDS
+  OTHER
+}
+
+model User {
+  id           String        @id
+  name         String
+  email        String        @unique
+  emailVerified Boolean      @default(false)
+  image        String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  sessions     Session[]
+  accounts     Account[]
+  wallets      Wallet[]
+  transactions Transaction[]
+  categories   Category[]
+  plans        BudgetPlan[]
+  wishlist     WishlistItem[]
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Category {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  kind      TransactionKind
+  bucket    BudgetBucket     @default(OTHER)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  entries   Transaction[]
+
+  @@unique([userId, name, kind])
+  @@index([userId, kind])
+}
+
+model Wallet {
+  id           String        @id @default(cuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  currency     String        @default("INR") @db.Char(3)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Transaction {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId    String
+  wallet      Wallet           @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  categoryId  String
+  category    Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  kind        TransactionKind
+  amountMinor BigInt
+  currency    String           @default("INR") @db.Char(3)
+  occurredOn  DateTime         @db.Date
+  description String           @default("")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([userId, occurredOn])
+  @@index([userId, kind, occurredOn])
+  @@index([walletId, occurredOn])
+  @@index([categoryId])
+}
+
+model BudgetPlan {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month     DateTime      @db.Date
+  currency  String        @default("INR") @db.Char(3)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  targets   BudgetTarget[]
+
+  @@unique([userId, month])
+  @@index([userId, month])
+}
+
+model BudgetTarget {
+  id        String       @id @default(cuid())
+  planId    String
+  plan      BudgetPlan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  bucket    BudgetBucket
+  percent   Int?
+  amountMinor BigInt?
+  createdAt DateTime     @default(now())
+
+  @@unique([planId, bucket])
+}
+
+model WishlistItem {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  amountMinor BigInt?
+  currency    String   @default("INR") @db.Char(3)
+  reviewAfter DateTime
+  purchasedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, reviewAfter])
+}

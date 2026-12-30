@@ -1,5 +1,7 @@
 # SmartBudgetTracker Architecture
 
+> **Implementation status (December 2026):** The local Next.js/PostgreSQL app is running. The landing page is at `/`, and the first ledger slice is at `/dashboard`: income and expense entry, delete, and 25/15/50/10 bucket totals. The current API uses one local development profile. Sign-in and per-user ownership enforcement remain required before a shared or public deployment.
+
 ## Goals
 
 - Build a dependable personal budgeting web app that can grow without requiring a cloud account to run.
@@ -13,13 +15,14 @@
 | Area | Choice | Reason |
 | --- | --- | --- |
 | Language | TypeScript | One typed language across UI and server code; easier refactoring as features grow. |
-| Web application | Next.js App Router | UI, server-rendered pages, and same-origin API endpoints in one deployable app. |
+| Web application | Next.js 15 App Router (maintenance LTS) | UI, server-rendered pages, and same-origin API endpoints in one deployable app. |
 | Database | PostgreSQL | Relational constraints and transactions fit users, accounts, transactions, categories, and budgets. |
 | Data access | Prisma ORM and migrations | Typed queries and versioned schema changes. |
-| Local environment | Docker Compose with PostgreSQL | Reproducible local database without a paid cloud service. |
+| Authentication | Better Auth | Application-owned email/password and database-backed sessions. |
+| Local environment | Docker Compose with Next.js and PostgreSQL | Reproducible full stack without a paid cloud service or host-specific compiler setup. |
 | Deployment | Container image | Run locally or on a hosting provider; AWS ECS/Fargate is one optional destination. |
 
-Use the current stable releases when implementation begins and commit the lockfile so installs stay reproducible.
+The implementation uses the versions pinned in `web/package-lock.json` so local installs stay reproducible.
 
 ## System view
 
@@ -52,7 +55,7 @@ The browser calls same-origin server endpoints. Server-side domain services vali
 Every user-owned record includes an owner key and timestamps where appropriate. The exact Prisma schema will be finalized during implementation.
 
 - **User**: identity-provider subject, normalized email when available, created time.
-- **Account**: user-owned cash or planning account; supports optional balance tracking without bank linking.
+- **Wallet**: user-owned cash or planning account; supports optional balance tracking without bank linking. (The Better Auth `Account` table stores authentication provider credentials and is separate.)
 - **Category**: user-owned label, kind (income/expense), and optional planning bucket.
 - **Transaction**: account, category, amount in integer minor units, currency code, date, type, description, and created/updated times.
 - **BudgetPlan**: user, month, currency, and chosen allocation preset or custom targets.
@@ -78,9 +81,9 @@ The 25/15/50/10 split is a default planning template only. Users can change it, 
 
 ### Local-first path
 
-1. Run PostgreSQL with Docker Compose.
-2. Configure the app using a local `.env` file, based on `.env.example`.
-3. Apply committed database migrations and start the Next.js development server.
+1. Run the Next.js app and PostgreSQL with Docker Compose.
+2. Compose supplies local-only environment values; production uses managed secrets.
+3. The app generates Prisma Client and applies committed database migrations at startup.
 4. Run the same container image in a local production-mode check before deployment.
 
 No AWS account is needed to build, run, or demonstrate the application locally.
@@ -91,16 +94,16 @@ If desired, deploy the app container to ECS on Fargate and use RDS for PostgreSQ
 
 ## Delivery sequence
 
-1. Scaffold the app, local database, environment template, and CI checks.
-2. Add identity and transaction CRUD with ownership enforcement.
-3. Add categories, monthly budgets, summaries, and charts.
+1. Scaffold the app, local database, environment template, and migrations. **Done.**
+2. Add the first local ledger and monthly bucket summary. **Done for one local development profile; sign-in and ownership enforcement remain.**
+3. Add account lifecycle, authenticated transaction CRUD, categories, monthly navigation, and charts.
 4. Add configurable allocation plans, emergency-fund runway, and wishlist timer.
 5. Add security/access tests, accessibility, documentation, and demo data.
 6. Add optional container deployment and cloud observability.
 
 ## Decisions to revisit
 
-- Select an authentication provider before coding identity flows; keep application ownership checks independent of that provider.
+- Keep application ownership checks independent of Better Auth so a future identity provider change does not move authorization out of the data layer.
 - Decide supported currencies and whether users can create multiple accounts.
 - Set a target hosting provider only when preparing an actual deployment.
 - Evaluate notification delivery and recurring-charge detection after core ledger behavior is stable.

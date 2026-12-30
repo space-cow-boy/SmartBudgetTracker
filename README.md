@@ -1,80 +1,39 @@
 # SmartBudgetTracker
 
-A browser-based personal expense tracker. The current version uses Firebase Authentication, Cloud Firestore, and Chart.js. The next version is being planned as a local-first, cloud-ready rebuild; see the [architecture proposal](docs/architecture.md).
+SmartBudgetTracker is a local-first personal budgeting app built around a four-bucket plan. Log income and expenses, see spending against monthly targets, and keep the app and database running on your own machine. AWS is an optional future deployment target; it is not needed to run the project.
 
-> **Project status:** The Firebase app described below is the current implementation. The TypeScript, Next.js, PostgreSQL, and Docker architecture is a proposal and has not been implemented yet. AWS is an optional deployment target, not a requirement for building or running the planned app locally.
+## What you can do now
 
-## Current app features
+- Add and delete income and expense entries with a category, date, and optional note.
+- Assign expenses to Growth, Stability, Essentials, or Rewards.
+- See monthly bucket targets based on the 25/15/50/10 starting split and track spending against each target.
+- Use a responsive landing page to explore the app and open the budget dashboard.
+- Store budget entries in local PostgreSQL through Prisma.
 
-- Sign up and sign in with email and password
-- Add expenses with a date, category, amount, and optional note
-- View expenses saved to Firestore for the signed-in account
-- Delete all expenses for the signed-in account
-- View expense totals by category in a pie chart
-- Switch between dark and light themes
+## Stack
 
-The current app does not yet support editing individual expenses, budgets, income tracking, or the planned 25/15/50/10 allocation features.
+- Next.js App Router, React, and TypeScript
+- PostgreSQL 17
+- Prisma 7 and SQL migrations
+- Better Auth foundation for the upcoming account and session milestone
+- Docker Compose for the local app and database
 
-## Current app stack
+## Run locally
 
-- HTML, CSS, and browser JavaScript modules
-- Firebase Authentication and Cloud Firestore (Firebase JavaScript SDK 10.1.0)
-- Chart.js loaded from jsDelivr
-- Firebase Hosting configuration in `firebase.json`
-
-## Run the current app locally
-
-### Requirements
-
-- A modern browser with internet access
-- A Firebase project with Email/Password sign-in enabled and a Firestore database created
-- Python 3 or another static web server
-
-### Steps
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/space-cow-boy/SmartBudgetTracker.git
-   cd SmartBudgetTracker
-   ```
-
-2. In the Firebase console, enable **Authentication → Email/Password** and create a **Cloud Firestore** database.
-3. Set the Firebase web app configuration in `fbconfig.js` to the configuration for your Firebase project.
-4. Start a local static server from the project directory:
-
-   ```bash
-   python -m http.server 8000
-   ```
-
-5. Open [http://localhost:8000](http://localhost:8000). Create an account or sign in to reach the dashboard.
-
-The app imports Firebase modules from Google's CDN and loads Chart.js from jsDelivr, so those services must be reachable from the browser.
-
-## Current Firebase data and access
-
-Expense documents are stored in the `expenses` collection with these fields:
-
-| Field | Description |
-| --- | --- |
-| `userId` | Firebase Authentication user ID |
-| `date` | Expense date from the form |
-| `category` | User-entered category |
-| `amount` | Expense amount |
-| `note` | Optional note |
-
-Configure and test Firestore Security Rules in the Firebase console so users can only read and change their own documents. This repository does not include Firestore rules; client-side filtering alone does not enforce access control.
-
-## Optional Firebase Hosting deployment for the current app
-
-The included `firebase.json` uses the project selected in `.firebaserc` (`smartbudgettracker-4b915`). After installing the Firebase CLI and signing in, deploy from the repository directory:
+Install Docker Desktop and use the Linux container engine. From `web/`, run:
 
 ```bash
-firebase deploy --only hosting
+docker compose up --build
 ```
 
-Confirm the selected Firebase project and its Firestore rules before deploying.
+Open [http://localhost:3000](http://localhost:3000) for the landing page, then select **Open your budget** to use the ledger at `/dashboard`.
 
-## Planned architecture
+Stop the foreground services with `Ctrl+C`, or run `docker compose down` from another terminal in `web/`. The database volume remains in place. `docker compose down -v` removes the local database data.
 
-The proposed rebuild uses TypeScript, Next.js, PostgreSQL, Prisma, and Docker Compose. It is designed to run locally without an AWS account. If cloud deployment is useful later, the same container can be deployed to AWS ECS with Fargate and a managed PostgreSQL database. See [docs/architecture.md](docs/architecture.md) for the system diagram, data model, security plan, and delivery sequence.
+## Current scope and next steps
+
+The ledger currently runs in a single local development workspace without account sign-in. Better Auth is installed and the database schema is ready for it, but registration, session-based ownership checks, and multi-user access are not wired into the ledger yet. Keep this version on your local machine until those access controls are implemented.
+
+Next steps are account registration and login, configurable allocation targets, edit support, the emergency-fund runway gauge, and the seven-day wishlist timer. See [docs/architecture.md](docs/architecture.md) for the system design and longer-term delivery plan.
+
+The 25/15/50/10 split is a planning starting point, not financial advice. Custom allocation settings, investment projections, and bank integrations are outside the current implementation.

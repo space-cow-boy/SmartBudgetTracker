@@ -46,6 +46,9 @@ build/Release
 
 # Dependency directories
 node_modules/
+.next/
+out/
+web/src/generated/prisma/
 
 # Optional npm cache directory
 .npm

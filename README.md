@@ -1,8 +1,10 @@
 # SmartBudgetTracker
 
-A browser-based expense tracker built with Firebase Authentication, Cloud Firestore, and Chart.js. Sign in, record expenses by date and category, review your expense list, and see a category breakdown.
+A browser-based personal expense tracker. The current version uses Firebase Authentication, Cloud Firestore, and Chart.js. The next version is being planned as a local-first, cloud-ready rebuild; see the [architecture proposal](docs/architecture.md).
 
-## Features
+> **Project status:** The Firebase app described below is the current implementation. The TypeScript, Next.js, PostgreSQL, and Docker architecture is a proposal and has not been implemented yet. AWS is an optional deployment target, not a requirement for building or running the planned app locally.
+
+## Current app features
 
 - Sign up and sign in with email and password
 - Add expenses with a date, category, amount, and optional note
@@ -11,20 +13,24 @@ A browser-based expense tracker built with Firebase Authentication, Cloud Firest
 - View expense totals by category in a pie chart
 - Switch between dark and light themes
 
-## Tech stack
+The current app does not yet support editing individual expenses, budgets, income tracking, or the planned 25/15/50/10 allocation features.
+
+## Current app stack
 
 - HTML, CSS, and browser JavaScript modules
 - Firebase Authentication and Cloud Firestore (Firebase JavaScript SDK 10.1.0)
-- Chart.js, loaded from jsDelivr
+- Chart.js loaded from jsDelivr
 - Firebase Hosting configuration in `firebase.json`
 
-## Requirements
+## Run the current app locally
+
+### Requirements
 
 - A modern browser with internet access
 - A Firebase project with Email/Password sign-in enabled and a Firestore database created
-- Python 3 for the simple local server below, or another static web server
+- Python 3 or another static web server
 
-## Run locally
+### Steps
 
 1. Clone the repository:
 
@@ -41,11 +47,11 @@ A browser-based expense tracker built with Firebase Authentication, Cloud Firest
    python -m http.server 8000
    ```
 
-5. Open [http://localhost:8000](http://localhost:8000) in your browser. Create an account or sign in to reach the dashboard.
+5. Open [http://localhost:8000](http://localhost:8000). Create an account or sign in to reach the dashboard.
 
-The app imports Firebase modules from Google's CDN and loads Chart.js from jsDelivr, so these services must be reachable from the browser.
+The app imports Firebase modules from Google's CDN and loads Chart.js from jsDelivr, so those services must be reachable from the browser.
 
-## Firebase data and access
+## Current Firebase data and access
 
 Expense documents are stored in the `expenses` collection with these fields:
 
@@ -57,9 +63,9 @@ Expense documents are stored in the `expenses` collection with these fields:
 | `amount` | Expense amount |
 | `note` | Optional note |
 
-The client queries expenses by the signed-in user's ID. Configure and test Firestore Security Rules in the Firebase console so users can only read and change their own documents. This repository does not include Firestore rules; client-side filtering alone does not enforce access control.
+Configure and test Firestore Security Rules in the Firebase console so users can only read and change their own documents. This repository does not include Firestore rules; client-side filtering alone does not enforce access control.
 
-## Deploy with Firebase Hosting (optional)
+## Optional Firebase Hosting deployment for the current app
 
 The included `firebase.json` uses the project selected in `.firebaserc` (`smartbudgettracker-4b915`). After installing the Firebase CLI and signing in, deploy from the repository directory:
 
@@ -68,3 +74,7 @@ firebase deploy --only hosting
 ```
 
 Confirm the selected Firebase project and its Firestore rules before deploying.
+
+## Planned architecture
+
+The proposed rebuild uses TypeScript, Next.js, PostgreSQL, Prisma, and Docker Compose. It is designed to run locally without an AWS account. If cloud deployment is useful later, the same container can be deployed to AWS ECS with Fargate and a managed PostgreSQL database. See [docs/architecture.md](docs/architecture.md) for the system diagram, data model, security plan, and delivery sequence.
